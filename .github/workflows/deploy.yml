@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ "prod" ]
 
+concurrency:
+  group: jekyll-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,3 +25,51 @@ jobs:
 
     - name: Build the Jekyll site
       run: bundle exec jekyll build --future
+
+    - name: Save site for deployment
+      if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
+      uses: actions/upload-artifact@v4
+      with:
+        name: jekyll-site
+        path: _site/
+        include-hidden-files: true
+        if-no-files-found: error
+        retention-days: 1
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Download built site
+      uses: actions/download-artifact@v4
+      with:
+        name: jekyll-site
+        path: _site
+
+    - name: Set FTP destination
+      id: ftp_destination
+      shell: bash
+      env:
+        FTP_DIRECTORY: /home/tours/apps
+      run: |
+        if [[ -z "$FTP_DIRECTORY" || "$FTP_DIRECTORY" == *$'\n'* || "$FTP_DIRECTORY" == *$'\r'* ]]; then
+          echo "::error::Set FTP_DIRECTORY to the destination folder."
+          exit 1
+        fi
+        printf 'directory=%s/\n' "${FTP_DIRECTORY%/}" >> "$GITHUB_OUTPUT"
+
+    - name: Deploy Jekyll site
+      uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+      with:
+        server: 178.162.201.225
+        username: tours
+        password: ${{ secrets.FTP_PASS }}
+        local-dir: ./_site/
+        server-dir: ${{ steps.ftp_destination.outputs.directory }}
+        protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+        port: ${{ vars.FTP_PORT || '22' }}
+        security: strict
+        timeout: 60000
+        dangerous-clean-slate: false
