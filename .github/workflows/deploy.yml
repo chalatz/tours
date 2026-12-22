@@ -69,7 +69,7 @@ jobs:
         local-dir: ./_site/
         server-dir: ${{ steps.ftp_destination.outputs.directory }}
         protocol: ${{ vars.FTP_PROTOCOL || 'ftp' }}
-        port: ${{ vars.FTP_PORT || '22' }}
+        port: ${{ vars.FTP_PORT || '21' }}
         security: strict
         timeout: 60000
         dangerous-clean-slate: false
