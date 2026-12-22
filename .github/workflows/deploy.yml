@@ -52,7 +52,7 @@ jobs:
       id: ftp_destination
       shell: bash
       env:
-        FTP_DIRECTORY: /home/tours/apps
+        FTP_DIRECTORY: /home/tours
       run: |
         if [[ -z "$FTP_DIRECTORY" || "$FTP_DIRECTORY" == *$'\n'* || "$FTP_DIRECTORY" == *$'\r'* ]]; then
           echo "::error::Set FTP_DIRECTORY to the destination folder."
