@@ -18,24 +18,10 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
-    - name: Cache Bundler and gems
-      id: bundle-cache
-      if: hashFiles('Gemfile.lock') != ''
-      uses: actions/cache@v5
-      with:
-        path: /usr/local/bundle
-        key: ${{ runner.os }}-${{ runner.arch }}-ruby-2.7.6-bullseye-bundler-2.4.22-${{ hashFiles('Gemfile', 'Gemfile.lock') }}
-
     - name: Install dependencies
-      env:
-        BUNDLE_CACHE_HIT: ${{ steps.bundle-cache.outputs.cache-hit }}
       run: |
-        if ! gem list --installed bundler --version 2.4.22; then
-          gem install bundler -v 2.4.22 --no-document
-        fi
-        if [ "$BUNDLE_CACHE_HIT" != "true" ] || ! bundle check; then
-          bundle install
-        fi
+        gem install bundler -v 2.4.22 --no-document
+        bundle install
 
     - name: Build the Jekyll site
       run: bundle exec jekyll build --future
@@ -45,9 +31,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: jekyll-site
-        path: |
-          _site/
-          !_site/img/**
+        path: _site/
         include-hidden-files: true
         if-no-files-found: error
         retention-days: 1
@@ -64,56 +48,40 @@ jobs:
         name: jekyll-site
         path: _site
 
-    - name: Set FTP connection settings
+    - name: Set FTP destination
       id: ftp_destination
       shell: bash
       env:
         FTP_DIRECTORY: /httpdocs/ftp_test
-        FTP_PROTOCOL: ftp
-        FTP_PORT: 21
       run: |
         if [[ -z "$FTP_DIRECTORY" || "$FTP_DIRECTORY" == *$'\n'* || "$FTP_DIRECTORY" == *$'\r'* ]]; then
           echo "::error::Set FTP_DIRECTORY to the destination folder."
           exit 1
         fi
-
-        scheme=ftp
-        default_port=21
-        allow_tls=true
-        lftp_settings=
-        case "$FTP_PROTOCOL" in
-          ftp) allow_tls=false ;;
-          ftps) lftp_settings='set ftp:ssl-force true;' ;;
-          ftps-legacy) scheme=ftps; default_port=990 ;;
-          *) echo "::error::FTP_PROTOCOL must be ftp, ftps, or ftps-legacy."; exit 1 ;;
-        esac
-
-        port="${FTP_PORT:-$default_port}"
-        if [[ ! "$port" =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); then
-          echo "::error::FTP_PORT must be a port number from 1 through 65535."
-          exit 1
-        fi
-
-        {
-          printf 'directory=%s\n' "$FTP_DIRECTORY"
-          printf 'scheme=%s\n' "$scheme"
-          printf 'port=%s\n' "$port"
-          printf 'allow_tls=%s\n' "$allow_tls"
-          printf 'lftp_settings=%s\n' "$lftp_settings"
-        } >> "$GITHUB_OUTPUT"
+        printf 'directory=%s/\n' "${FTP_DIRECTORY%/}" >> "$GITHUB_OUTPUT"
 
     - name: Deploy Jekyll site
-      uses: airvzxf/ftp-deployment-action@v4.0.2
+      uses: SamKirkland/FTP-Deploy-Action@v4.4.0
       with:
         server: 72.18.154.218
-        user: christos
-        password: ${{ secrets.FTP_PASSWORD }}
-        local_dir: ./_site/
-        remote_dir: ${{ steps.ftp_destination.outputs.directory }}
-        ftp_ssl_allow: ${{ steps.ftp_destination.outputs.allow_tls }}
-        lftp_settings: ${{ steps.ftp_destination.outputs.lftp_settings }}
-        ssl_verify_certificate: "true"
-        ssl_check_hostname: "true"
-        net_timeout: "60s"
-        delete: "false"
-        exclude: ".git*, node_modules/, img/"
+        username: christos
+        password: ${{ secrets.FTP_PASS }}
+        local-dir: ./_site/
+        server-dir: ${{ steps.ftp_destination.outputs.directory }}
+        protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+        port: ${{ vars.FTP_PORT || '22' }}
+        security: strict
+        timeout: 60000
+        dangerous-clean-slate: false
+        log-level: verbose
+        exclude: |
+          **/.git*
+          **/.git*/**
+          **/node_modules/**
+          img/**
+          rho/**
+          rhod1/**
+          rhod1a/**
+          rhod130001/**
+          rhod130006/**
+          rhod130007/**
