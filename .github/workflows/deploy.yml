@@ -73,6 +73,7 @@ jobs:
         security: strict
         timeout: 60000
         dangerous-clean-slate: false
+        log-level: verbose
         exclude: |
           **/.git*
           **/.git*/**
