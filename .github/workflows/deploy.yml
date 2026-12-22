@@ -68,7 +68,7 @@ jobs:
         password: ${{ secrets.FTP_PASS }}
         local-dir: ./_site/
         server-dir: ${{ steps.ftp_destination.outputs.directory }}
-        protocol: ${{ vars.FTP_PROTOCOL || 'ftp' }}
+        protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
         port: ${{ vars.FTP_PORT || '21' }}
         security: strict
         timeout: 60000
