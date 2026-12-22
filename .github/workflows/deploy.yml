@@ -52,7 +52,7 @@ jobs:
       id: ftp_destination
       shell: bash
       env:
-        FTP_DIRECTORY: /home/tours
+        FTP_DIRECTORY: /httpdocs/ftp_test
       run: |
         if [[ -z "$FTP_DIRECTORY" || "$FTP_DIRECTORY" == *$'\n'* || "$FTP_DIRECTORY" == *$'\r'* ]]; then
           echo "::error::Set FTP_DIRECTORY to the destination folder."
@@ -63,8 +63,8 @@ jobs:
     - name: Deploy Jekyll site
       uses: SamKirkland/FTP-Deploy-Action@v4.4.0
       with:
-        server: 178.162.201.225
-        username: tours
+        server: 72.18.154.218
+        username: christos
         password: ${{ secrets.FTP_PASS }}
         local-dir: ./_site/
         server-dir: ${{ steps.ftp_destination.outputs.directory }}
