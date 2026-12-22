@@ -73,3 +73,8 @@ jobs:
         security: strict
         timeout: 60000
         dangerous-clean-slate: false
+        exclude: |
+          **/.git*
+          **/.git*/**
+          **/node_modules/**
+          img/**
